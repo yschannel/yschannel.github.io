@@ -6,7 +6,7 @@ import { handleRequest } from '../backend/worker.mjs';
 const root = resolve('.');
 const storage = resolve('.blog-admin');
 await mkdir(storage, { recursive: true });
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp', '.gif':'image/gif' };
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp', '.gif':'image/gif', '.woff2':'font/woff2' };
 async function atomicWrite(path, data) { await mkdir(dirname(path), { recursive: true }); const temporary = `${path}.${crypto.randomUUID()}.tmp`; await writeFile(temporary, data); await rename(temporary, path); }
 const data = new Map();
 try { for (const [key, value] of JSON.parse(await readFile(resolve(storage,'store.json'),'utf8'))) data.set(key,value); } catch {}
