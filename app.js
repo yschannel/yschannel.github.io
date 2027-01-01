@@ -7,8 +7,8 @@ const SITE = '昼夜不息，盈科而后进';
 const ABOUT = {
   title: '关于我', signature: 'Issui',
   body: [
-    '我是 Issui，软件工程在读。',
-    '这里放想写长一点的东西：看完的动漫，做过的项目，还有一些随手的念头。社交媒体上一条讲不完的，就写在这里。'
+    '网名：壹水 / Issui / Kagami',
+    '这个博客用来记录我的经历和思考。'
   ],
   links: [['GitHub', 'https://github.com/yschannel'], ['X', 'https://x.com/HitomiKagami_']]
 };
