@@ -44,6 +44,8 @@ export async function preparePublication(draft) {
   const valid = validateDraft(draft);
   if (!extractText(valid.content).trim() && !JSON.stringify(valid.content).includes('"image"')) throw new Error('请先写一点正文');
   const richDoc = structuredClone(valid.content);
+  // 编辑器会在末尾留一个空段落方便接着写，发布时去掉
+  while (richDoc.content?.length > 1 && richDoc.content.at(-1).type === 'paragraph' && !richDoc.content.at(-1).content?.length) richDoc.content.pop();
   const files = new Map();
   async function walk(node) {
     if (node.type === 'image' && node.attrs.src.startsWith('data:')) {

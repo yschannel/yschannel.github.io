@@ -10,17 +10,16 @@ export const demoPosts = [
 ];
 let publishedPosts = [];
 let hiddenSlugs = [];
+export let aboutDoc = null; // 「关于我」的正文，读不到时 app.js 里有一份备用的
 if (typeof window !== 'undefined') {
-  try {
-    const response = await fetch(new URL('./content/published.json', import.meta.url), { cache: 'no-store' });
-    if (response.ok) {
-      const manifest = await response.json();
-      if (Array.isArray(manifest)) publishedPosts = manifest.filter(post => typeof post.slug === 'string' && /^[a-z0-9][a-z0-9-]{0,100}$/.test(post.slug) && typeof post.title === 'string' && typeof post.tag === 'string' && typeof post.publishedAt === 'string' && post.richDoc?.type === 'doc');
-    }
-  } catch (error) { console.warn('暂时无法读取已发布文章', error.message); }
-}
-if (typeof window !== 'undefined') {
-  try { const response = await fetch(new URL('./content/visibility.json', import.meta.url), { cache: 'no-store' }); if (response.ok) { const data = await response.json(); if (Array.isArray(data.hiddenSlugs)) hiddenSlugs = data.hiddenSlugs; } } catch (error) { console.warn('暂时无法读取文章状态', error.message); }
+  const read = async name => {
+    try { const response = await fetch(new URL(`./content/${name}.json`, import.meta.url), { cache: 'no-store' }); return response.ok ? await response.json() : null; }
+    catch (error) { console.warn(`暂时无法读取 ${name}`, error.message); return null; }
+  };
+  const [manifest, visibility, about] = await Promise.all(['published', 'visibility', 'about'].map(read));
+  if (Array.isArray(manifest)) publishedPosts = manifest.filter(post => typeof post.slug === 'string' && /^[a-z0-9][a-z0-9-]{0,100}$/.test(post.slug) && typeof post.title === 'string' && typeof post.tag === 'string' && typeof post.publishedAt === 'string' && post.richDoc?.type === 'doc');
+  if (Array.isArray(visibility?.hiddenSlugs)) hiddenSlugs = visibility.hiddenSlugs;
+  if (about?.richDoc?.type === 'doc') aboutDoc = about.richDoc;
 }
 export const posts = [...publishedPosts, ...demoPosts.filter(demo => !publishedPosts.some(post => post.slug === demo.slug)).map(post => ({ ...post, isDemo: true }))].filter(post => !hiddenSlugs.includes(post.slug));
 export function resolveRoute(hash) {

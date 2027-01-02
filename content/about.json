@@ -1,0 +1,26 @@
+{
+  "updatedAt": "2027-01-01T17:45:00.000Z",
+  "richDoc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "网名：壹水 / Issui / Kagami"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "这个博客用来记录我的经历和思考。"
+          }
+        ]
+      }
+    ]
+  }
+}

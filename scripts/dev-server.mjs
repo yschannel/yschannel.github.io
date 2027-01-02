@@ -33,8 +33,9 @@ const env = {
     async read() {
       const posts = JSON.parse(await readFile(resolve(root,'content/published.json'),'utf8'));
       let hiddenSlugs = []; try { hiddenSlugs=JSON.parse(await readFile(resolve(root,'content/visibility.json'),'utf8')).hiddenSlugs; } catch {}
-      const head = Buffer.from(JSON.stringify({posts,hiddenSlugs})).toString('base64url');
-      return {posts,hiddenSlugs,head};
+      let about = null; try { about=JSON.parse(await readFile(resolve(root,'content/about.json'),'utf8')); } catch {}
+      const head = Buffer.from(JSON.stringify({posts,hiddenSlugs,about})).toString('base64url');
+      return {posts,hiddenSlugs,about,head};
     },
     async write(state,next,files) {
       const current = await this.read();
@@ -42,6 +43,7 @@ const env = {
       for(const file of files) await atomicWrite(resolve(root,file.path),Buffer.from(file.content,'base64'));
       await atomicWrite(resolve(root,'content/published.json'),JSON.stringify(next.posts,null,2));
       await atomicWrite(resolve(root,'content/visibility.json'),JSON.stringify({hiddenSlugs:next.hiddenSlugs},null,2));
+      if(next.about) await atomicWrite(resolve(root,'content/about.json'),JSON.stringify(next.about,null,2));
       return (await this.read()).head;
     }
   }

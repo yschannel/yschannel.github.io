@@ -13,7 +13,7 @@ export const Spoiler = Node.create({
   parseHTML() { return [{ tag: 'section[data-type="spoiler"]', contentElement: '.spoiler-content' }]; },
   renderHTML({ node, HTMLAttributes }) {
     return ['section', mergeAttributes(HTMLAttributes, { 'data-type': 'spoiler', 'data-label': node.attrs.label, class: 'editor-spoiler' }),
-      ['div', { class: 'spoiler-edit-label', contenteditable: 'false' }, `防剧透区域：${node.attrs.label}（编辑时展开）`],
+      ['div', { class: 'spoiler-edit-label', contenteditable: 'false' }, node.attrs.label],
       ['div', { class: 'spoiler-content' }, 0]];
   },
 });

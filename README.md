@@ -11,11 +11,12 @@ Issui 的个人博客。纯 HTML / CSS / JavaScript，不需要构建，由 GitH
 | 文件 | 管什么 |
 | --- | --- |
 | `index.html` `style.css` | 页面骨架和样式，明暗两套颜色都在 `style.css` 开头 |
-| `app.js` | 首页列表、分类、文章渲染、路由、明暗切换，「关于我」的文字在文件开头 |
+| `app.js` | 首页列表、分类、文章渲染、路由、明暗切换 |
 | `breech.mjs` | 纸条开合的动画。时间线是 `OPEN` 和 `CLOSE` 两个对象 |
 | `catalog.mjs` | 分类和编号的哈希表 |
 | `readings.mjs` `long-article.mjs` | 读取已发布文章，以及示例文章 |
 | `rich-text.mjs` | 把写作台的内容转成网页，写作台也在用 |
+| `content/` | 已发布的文章、显示状态和「关于我」，由写作台提交，不用手改 |
 | `assets/fonts/` | 自带字体 |
 | `admin/` `backend/` | 写作台，单独部署在 Cloudflare，见 [DEPLOYMENT.md](DEPLOYMENT.md) |
 
@@ -26,7 +27,7 @@ Issui 的个人博客。纯 HTML / CSS / JavaScript，不需要构建，由 GitH
 - **6** 是分类所在的格子。分类名算 FNV-1a 哈希，再对 16 取余。撞上就往后找空位（线性探测），0 号格留给「关于我」。
 - **A4C9** 是文章链接（slug）的哈希前四位。改标题或正文都不变，改链接才会变。有重复时所有编号一起加长一位。
 
-固定分类是 `catalog.mjs` 里的 `CATEGORIES`。在写作台填了新分类，会按首次出现的日期自动排进去。**已经发过文章的分类不要改名**，编号会跟着变。
+固定分类是 `catalog.mjs` 里的 `CATEGORIES`。想加分类就在这里加，写作台会跟着多出一格。**已经发过文章的分类不要改名**，编号会跟着变。
 
 ## 动画规则
 
@@ -44,8 +45,16 @@ Issui 的个人博客。纯 HTML / CSS / JavaScript，不需要构建，由 GitH
 
 网站文件放在仓库根目录。GitHub 仓库 Settings → Pages → Deploy from a branch → main / (root)。网站已于 2026-10-30 发布到 https://yschannel.github.io/ ，写作后台为 https://yschannel-writing-desk.yschannel-blog.workers.dev/ 。GitHub Pages 来源是 main 分支根目录；初始部署提交为 9ea7968。用户已验证登录及跨设备草稿同步；首篇文章实际发布仍待验收。
 
-## 管理文章
+## 写作台
 
-进入在线写作台，使用 yschannel 登录。左侧「文件管理」和独立「回收站」提供取消发布（撤回）、删除文章、恢复与重新发布；「删除当前草稿」只回收草稿，不影响已公开文章。取消发布和删除适用于所有文章，包括示例文章。修改均有作者身份校验和确认弹窗，删除内容保存在私有回收站。公开仓库历史和配图文件不会随网站移除而清理。
+打开[在线写作台](https://yschannel-writing-desk.yschannel-blog.workers.dev/)，用 yschannel 登录。按手机的用法设计，分三步：
 
-文件管理分绿色已发布区与琥珀色草稿 / 未发布区，支持多选、全选和批量操作。回收站支持批量恢复、永久删除及清空，输入“永久删除”后才可提交。永久删除不可从后台恢复，不清理 GitHub 历史及已发布图片；独立草稿需单独处理。
+1. **列表**：草稿、已发布的文章和「关于我」都在这里，一篇一行，点开就能改。
+2. **写**：标题和正文，排版和博客文章页一样。格式栏贴在键盘上面。点图片或剧透块，会多出一行针对它的操作。
+3. **发布**：选分类、日期、简介，编号当场算出来。
+
+草稿先存在设备里，再同步到后台，断网和登录过期都能接着写。两台设备同时改了同一篇，后保存的那份会另存成新草稿。
+
+「移到回收站」会把草稿和博客上的文章一起收走，恢复后是草稿，不会自动公开。公开仓库的历史和配图文件不会随之清理。
+
+改了 `admin/` 或 `backend/`，以及它们用到的 `catalog.mjs`、`rich-text.mjs`、`readings.mjs`、`assets/fonts/`，合并之后还要重新部署写作台，见 [DEPLOYMENT.md](DEPLOYMENT.md)。

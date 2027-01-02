@@ -5,7 +5,7 @@
   "scripts": {
     "build:admin": "node scripts/build-admin.mjs",
     "dev": "node scripts/dev-server.mjs",
-    "test": "node --test *.test.mjs backend/*.test.mjs"
+    "test": "node --test *.test.mjs admin/*.test.mjs backend/*.test.mjs"
   },
   "dependencies": {
     "@tiptap/core": "3.32.1",

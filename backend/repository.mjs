@@ -20,8 +20,9 @@ export async function readPublic(session, env) {
   }
   const posts = await read('content/published.json', []);
   const visibility = await read('content/visibility.json', { hiddenSlugs: [] });
+  const about = await read('content/about.json', null);
   if (!Array.isArray(posts) || !Array.isArray(visibility.hiddenSlugs)) throw new Error('公开文章清单格式无效，已停止修改');
-  return { posts, hiddenSlugs: visibility.hiddenSlugs, head: ref.object.sha, tree: commit.tree.sha, base, branch };
+  return { posts, hiddenSlugs: visibility.hiddenSlugs, about, head: ref.object.sha, tree: commit.tree.sha, base, branch };
 }
 export async function writePublic(session, env, state, next, files = [], message = 'Update article visibility') {
   if (env.LOCAL_CONTENT) return env.LOCAL_CONTENT.write(state, next, files);
@@ -30,7 +31,7 @@ export async function writePublic(session, env, state, next, files = [], message
     const blob = await github(session.githubToken, `${state.base}/git/blobs`, 'POST', { content: file.content, encoding: 'base64' });
     entries.push({ path: file.path, mode: '100644', type: 'blob', sha: blob.sha });
   }
-  for (const [path, content] of [['content/published.json', next.posts], ['content/visibility.json', { hiddenSlugs: [...new Set(next.hiddenSlugs)].sort() }]]) entries.push({ path, mode: '100644', type: 'blob', content: JSON.stringify(content, null, 2) });
+  for (const [path, content] of [['content/published.json', next.posts], ['content/visibility.json', { hiddenSlugs: [...new Set(next.hiddenSlugs)].sort() }], ...(next.about ? [['content/about.json', next.about]] : [])]) entries.push({ path, mode: '100644', type: 'blob', content: JSON.stringify(content, null, 2) });
   const tree = await github(session.githubToken, `${state.base}/git/trees`, 'POST', { base_tree: state.tree, tree: entries });
   const commit = await github(session.githubToken, `${state.base}/git/commits`, 'POST', { message, tree: tree.sha, parents: [state.head] });
   await github(session.githubToken, `${state.base}/git/refs/heads/${encodeURIComponent(state.branch)}`, 'PATCH', { sha: commit.sha, force: false });
