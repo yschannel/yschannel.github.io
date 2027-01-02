@@ -66,7 +66,8 @@ function showCategory(name, { roll = false } = {}) {
   const sum = digits => `hash("${name}") = ${digits}`;
   const settle = () => {
     stack.classList.add('refit');
-    items.forEach((item, index) => item.classList.toggle('gone', index < catalog.entries.length && !!name && catalog.entries[index].post.tag !== name));
+    // 最后一张是「关于我」，不属于任何分类，只在「全部」里出现
+    items.forEach((item, index) => item.classList.toggle('gone', !!name && catalog.entries[index]?.post.tag !== name));
     document.querySelectorAll('.slot[data-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === name)));
     $('found').textContent = count ? `${count} 篇` : '这一格还空着';
     const size = catalog.slots.length;
