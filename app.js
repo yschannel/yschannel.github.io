@@ -1,4 +1,4 @@
-import { posts, resolveRoute } from './readings.mjs?v=20270102';
+import { aboutDoc, posts, resolveRoute } from './readings.mjs?v=20270102c';
 import { buildCatalog, hex } from './catalog.mjs?v=20270102';
 import { createBreech } from './breech.mjs?v=20270102';
 import { escapeText as escapeHTML, renderRichNode, sectionsFromRichDoc } from './rich-text.mjs?v=20270102';
@@ -6,6 +6,7 @@ import { escapeText as escapeHTML, renderRichNode, sectionsFromRichDoc } from '.
 const SITE = '昼夜不息，盈科而后进';
 const ABOUT = {
   title: '关于我', signature: 'Issui',
+  // 正文在写作台里改，存在 content/about.json。这两句只在读不到那份文件时用。
   body: [
     '网名：壹水 / Issui / Kagami',
     '这个博客用来记录我的经历和思考。'
@@ -108,7 +109,7 @@ function articleHTML({ post, id }) {
   const toc = titled.length > 2 ? `<details class="toc"><summary>目录</summary><ol>${titled.map(section => `<li><button type="button" data-section="${section.id}">${escapeHTML(section.title)}</button></li>`).join('')}</ol></details>` : '';
   return `${back}<article><p class="reader-id">${id}</p><h1 tabindex="-1">${escapeHTML(post.title)}</h1><p class="meta"><span>${escapeHTML(post.tag)}</span><time datetime="${post.publishedAt}">${dots(post.publishedAt)}</time>${post.isDemo ? '<span>示例文章，用来试排版</span>' : ''}</p>${post.intro ? `<p class="lead">${escapeHTML(post.intro)}</p>` : ''}${toc}<div class="prose">${sections.map(section => `<section id="${section.id}">${post.sections ? `<h2>${escapeHTML(section.title)}</h2>` : ''}${section.blocks.map(renderBlock).join('')}</section>`).join('')}</div></article><p class="reader-end">${back}</p>`;
 }
-const aboutHTML = () => `${back}<article><p class="reader-id">${catalog.aboutId}</p><h1 tabindex="-1">${ABOUT.title}</h1><div class="prose">${ABOUT.body.map(text => `<p>${escapeHTML(text)}</p>`).join('')}<p class="links">${ABOUT.links.map(([name, url]) => `<a href="${url}" rel="me">${name}</a>`).join('')}</p></div></article>`;
+const aboutHTML = () => `${back}<article><p class="reader-id">${catalog.aboutId}</p><h1 tabindex="-1">${ABOUT.title}</h1><div class="prose">${aboutDoc ? renderRichNode(aboutDoc) : ABOUT.body.map(text => `<p>${escapeHTML(text)}</p>`).join('')}<p class="links">${ABOUT.links.map(([name, url]) => `<a href="${url}" rel="me">${name}</a>`).join('')}</p></div></article>`;
 const missingHTML = () => `${back}<article><h1 tabindex="-1">没有这篇文章</h1><div class="prose"><p>它可能改了链接，或者已经撤下了。</p></div></article>`;
 
 reader.addEventListener('click', event => {

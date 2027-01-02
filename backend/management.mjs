@@ -8,12 +8,12 @@ export async function listManagedPosts(session, env) {
   const state = await readPublic(session, env);
   const archives = await listKV(env.DRAFTS, 'article:');
   const active = activePosts(state);
-  const rows = active.map(post => ({ slug: post.slug, title: post.title, tag: post.tag, publishedAt: post.publishedAt, isDemo: !!post.isDemo, status: 'published' }));
+  const rows = active.map(post => ({ id: post.id, slug: post.slug, title: post.title, tag: post.tag, publishedAt: post.publishedAt, updatedAt: post.updatedAt, isDemo: !!post.isDemo, status: 'published' }));
   for (const key of archives) {
     const meta = key.metadata;
-    if (meta && !meta.purged && !active.some(post => post.slug === meta.slug)) rows.push({ ...meta, status: meta.status === 'deleted' ? 'deleted' : 'unpublished' });
+    if (meta && !meta.purged && !active.some(post => post.slug === meta.slug)) rows.push({ ...meta, isDemo: !!meta.isDemo || demoPosts.some(post => post.slug === meta.slug), status: meta.status === 'deleted' ? 'deleted' : 'unpublished' });
   }
-  return { posts: rows, version: state.head };
+  return { posts: rows, about: state.about ? { updatedAt: state.about.updatedAt } : null, version: state.head };
 }
 export async function manageBatch(session, env, input) {
   const { action, items, version } = input;
@@ -59,12 +59,12 @@ export async function manageBatch(session, env, input) {
         const revision=plan.record.revision+1,updatedAt=new Date().toISOString();
         const draft=action==='purge'?{id:plan.item.id,revision,updatedAt,purged:true,deletedAt:updatedAt}:{...plan.record,revision,updatedAt};
         if(action==='restore')delete draft.deletedAt;else draft.deletedAt=updatedAt;
-        const metadata=draft.purged?{id:draft.id,revision,updatedAt,purged:true}:{id:draft.id,title:draft.title,tag:draft.tag,revision,updatedAt,deletedAt:draft.deletedAt??null};
+        const metadata=draft.purged?{id:draft.id,revision,updatedAt,purged:true}:{id:draft.id,title:draft.title,tag:draft.tag,slug:draft.slug,publishedAt:draft.publishedAt,revision,updatedAt,deletedAt:draft.deletedAt??null};
         await putKV(env.DRAFTS,plan.key,JSON.stringify(draft),{metadata});results.push({item:plan.item,ok:true,draft});
       }else if(action==='purge') {await env.DRAFTS.delete(plan.key);results.push({item:plan.item,ok:true});}
       else{
         const status=action==='delete'?'deleted':action==='republish'?'published':'unpublished';
-        await putKV(env.DRAFTS,plan.key,JSON.stringify({post:plan.post,status,updatedAt:new Date().toISOString()}),{metadata:{slug:plan.post.slug,title:plan.post.title,tag:plan.post.tag,isDemo:!!plan.post.isDemo,status}});
+        await putKV(env.DRAFTS,plan.key,JSON.stringify({post:plan.post,status,updatedAt:new Date().toISOString()}),{metadata:{id:plan.post.id,slug:plan.post.slug,title:plan.post.title,publishedAt:plan.post.publishedAt,tag:plan.post.tag,isDemo:!!plan.post.isDemo,status}});
         results.push({item:plan.item,ok:true,status});
       }
     }catch(error){results.push({item:plan.item,ok:false,error:error.message});}

@@ -1,5 +1,6 @@
-import { validateDraft, preparePublication, mergePublication } from './content.mjs';
-import { github, readPublic, writePublic, listKV, putKV } from './repository.mjs';
+import { validateDraft } from './content.mjs';
+import { github, listKV, putKV } from './repository.mjs';
+import { draftMetadata, openForEditing, publishDraft } from './editing.mjs';
 import { listManagedPosts, managePost, manageBatch } from './management.mjs';
 const SESSION_TTL = 8 * 60 * 60;
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
@@ -18,14 +19,6 @@ async function readJSON(request) {
   const body = await request.text();
   if (body.length > 18 * 1024 * 1024) throw new Error('文章超过 18 MB，请减少大图');
   try { return JSON.parse(body); } catch { throw new Error('提交的数据无法读取'); }
-}
-async function publishToGithub(session, env, draft) {
-  const state = await readPublic(session, env);
-  const publication = await preparePublication(draft);
-  const posts = mergePublication(state.posts, publication.post);
-  const hiddenSlugs = state.hiddenSlugs.filter(slug => slug !== draft.slug);
-  const commit = await writePublic(session, env, state, { posts, hiddenSlugs }, publication.files, `Publish article: ${draft.title}`);
-  return { slug: draft.slug, commit, url: `${env.PUBLIC_SITE_URL || 'https://yschannel.github.io'}/#/posts/${draft.slug}`, mode: env.LOCAL_CONTENT ? 'local' : 'github', message: env.LOCAL_CONTENT ? '已发布到本机预览。' : '已提交到 GitHub，网站更新需要等待 Pages 发布完成。' };
 }
 function isOwner(session, env) { return session?.login?.toLowerCase() === (env.ALLOWED_GITHUB_USER || 'yschannel').toLowerCase(); }
 export async function handleRequest(request, env) {
@@ -80,6 +73,8 @@ export async function handleRequest(request, env) {
         return json({ drafts: keys.map(key => key.metadata).filter(Boolean) });
       }
       if (path === '/api/posts' && request.method === 'GET') return json(await listManagedPosts(session, env));
+      if (path === '/api/posts/edit' && request.method === 'POST') return json({ draft: await openForEditing(session, env, { slug: (await readJSON(request)).slug }) });
+      if (path === '/api/about/edit' && request.method === 'POST') return json({ draft: await openForEditing(session, env, { about: true }) });
       if (path === '/api/posts/manage' && request.method === 'POST') return json(await managePost(session, env, await readJSON(request)));
       if (path === '/api/manage/batch' && request.method === 'POST') return json(await manageBatch(session, env, await readJSON(request)));
       const draftAction = path.match(/^\/api\/drafts\/([a-zA-Z0-9-]{1,80})(\/restore)?$/);
@@ -94,7 +89,7 @@ export async function handleRequest(request, env) {
         draft.revision += 1;
         draft.updatedAt = new Date().toISOString();
         if (restoring) delete draft.deletedAt; else draft.deletedAt = draft.updatedAt;
-        await putKV(env.DRAFTS, key, JSON.stringify(draft), { metadata: { id: draft.id, title: draft.title, tag: draft.tag, updatedAt: draft.updatedAt, revision: draft.revision, deletedAt: draft.deletedAt ?? null } });
+        await putKV(env.DRAFTS, key, JSON.stringify(draft), { metadata: draftMetadata(draft) });
         return json({ draft, message: restoring ? '草稿已恢复。' : '草稿已移入回收站，已发布的文章不受影响。' });
       }
       const match = path.match(/^\/api\/drafts\/([a-zA-Z0-9-]{1,80})$/);
@@ -108,14 +103,14 @@ export async function handleRequest(request, env) {
         if (old?.deletedAt || old?.purged) return json({ error: '这份草稿已在其他设备删除，请先从回收站恢复。' }, 409);
         if (old && old.revision !== draft.revision) return json({ error: '这份草稿已在其他页面修改。请先导出当前内容，再重新打开服务器版本。' }, 409);
         draft.revision += 1;
-        await putKV(env.DRAFTS, `draft:${draft.id}`, JSON.stringify(draft), { metadata: { id: draft.id, title: draft.title, tag: draft.tag, updatedAt: draft.updatedAt, revision: draft.revision, deletedAt: null } });
+        await putKV(env.DRAFTS, `draft:${draft.id}`, JSON.stringify(draft), { metadata: draftMetadata(draft) });
         return json({ draft });
       }
       if (path === '/api/publish' && request.method === 'POST') {
         const input = await readJSON(request);
         const draft = await env.DRAFTS.get(`draft:${input.id}`, { type: 'json' });
         if (!draft || draft.deletedAt || draft.revision !== input.revision) return json({ error: '请先保存最新草稿，再发布。' }, 409);
-        const result = env.LOCAL_PUBLISH ? await env.LOCAL_PUBLISH(draft) : await publishToGithub(session, env, draft);
+        const result = env.LOCAL_PUBLISH ? await env.LOCAL_PUBLISH(draft) : await publishDraft(session, env, draft);
         return json(result);
       }
       return json({ error: '未找到接口' }, 404);
